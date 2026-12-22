@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#f4eee3;background:#151d21;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh}
+main{display:grid;place-items:center;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#fffdf6;isolation:isolate}
+.screen,.backdrop{position:absolute;inset:0;width:100%;height:100%}
+.backdrop,.media{pointer-events:none}
+.media,.choice{position:absolute}
+.choice{padding:0;border:0;background:transparent;cursor:pointer;z-index:2;text-decoration:none}
+.choice[aria-current="true"],.choice:focus-visible{outline:3px solid #de7653;outline-offset:2px;background:#ffc87926;box-shadow:0 0 0 4px #fff1bf99}
+.choice[aria-current="true"]::after{content:"";position:absolute;left:-.68em;top:calc(50% - .3em);border-top:.3em solid transparent;border-bottom:.3em solid transparent;border-left:.44em solid #de7653}
+footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.45rem 1rem;background:#25363b;font-size:.86rem}
+footer button{margin-left:.7rem;background:transparent;color:inherit;border:1px solid #82968c;border-radius:.3rem;padding:.24rem .5rem;cursor:pointer}
+.screen.active{animation:appear .22s ease-out}
+@keyframes appear{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.screen.active{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+<main id="layout"><div id="stage"></div></main>
+<footer><span id="title"></span><span><span id="keys"></span><button id="full" type="button"></button></span></footer>
+<p id="announcement" class="sr" aria-live="polite"></p>
+<script>
+const data=__LESSON_DATA__;
+const stage=document.getElementById('stage');
+const layout=document.getElementById('layout');
+const live=document.getElementById('announcement');
+const full=document.getElementById('full');
+const isKo=navigator.language.toLowerCase().startsWith('ko');
+document.documentElement.lang=isKo?'ko':'en';
+document.title=data.title;
+document.getElementById('title').textContent=data.title;
+document.getElementById('keys').textContent=isKo?'↑ ↓ 이동 · Enter 선택':'↑ ↓ Move · Enter Select';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const screens=[];
+let current=0, focused=0;
+function sizeStage(){
+ const [width,height]=data.size;
+ const w=Math.min(layout.clientWidth,layout.clientHeight*width/height);
+ stage.style.width=w+'px';
+ stage.style.height=(w*height/width)+'px';
+}
+new ResizeObserver(sizeStage).observe(layout);
+function bounds(el,[x,y,w,h]){
+ const [width,height]=data.size;
+ Object.assign(el.style,{left:x*100/width+'%',top:y*100/height+'%',width:w*100/width+'%',height:h*100/height+'%'});
+}
+function select(n,focus=true){
+ const list=screens[current-1].options;
+ if(!list.length)return;
+ focused=(n+list.length)%list.length;
+ list.forEach((button,i)=>button.setAttribute('aria-current',String(i===focused)));
+ if(focus)list[focused].focus({preventScroll:true});
+}
+function requestedScene(){
+ const n=Number(location.hash.slice(1));
+ return Number.isInteger(n)&&n>0&&n<=screens.length?n:data.start;
+}
+function go(n,save){
+ if(current){
+  const old=screens[current-1];
+  old.el.hidden=true;
+  old.el.classList.remove('active');
+  old.media.forEach(img=>img.removeAttribute('src'));
+ }
+ current=n;
+ const now=screens[n-1];
+ now.el.hidden=false;
+ now.el.classList.add('active');
+ now.media.forEach(img=>img.src=img.dataset.src);
+ if(save&&requestedScene()!==n)history.pushState(null,'','#'+n);
+ live.textContent=data.scenes[n-1].title;
+ if(now.options.length)select(0);
+ else {focused=0;now.el.focus({preventScroll:true});}
+}
+for(const [i,s] of data.scenes.entries()){
+ const el=document.createElement('section');
+ el.className='screen';
+ el.hidden=true;
+ el.tabIndex=-1;
+ el.dataset.scene=String(i+1);
+ el.setAttribute('aria-label',s.title);
+ const backdrop=document.createElement('img');
+ backdrop.className='backdrop';
+ backdrop.src=s.image;
+ backdrop.alt=s.description||s.title;
+ el.append(backdrop);
+ const media=reduced?[]:(s.media||[]).map(m=>{
+  const img=document.createElement('img');
+  img.className='media';img.dataset.src=m.file;img.alt=m.alt;
+  bounds(img,m.box);el.append(img);return img;
+ });
+ const options=(s.choices||[]).map((choice,j)=>{
+  const internal=typeof choice.slide==='number';
+  const element=document.createElement(internal?'button':'a');
+  element.className='choice';
+  element.setAttribute('aria-label',choice.label);
+  if(internal){element.type='button';element.onclick=()=>go(choice.slide,true);}
+  else {element.href=choice.url;element.target='_blank';element.rel='noopener noreferrer';}
+  element.addEventListener('focus',()=>{if(current===i+1)select(j,false);});
+  element.addEventListener('pointerenter',()=>{if(current===i+1)select(j);});
+  bounds(element,choice.box);el.append(element);return element;
+ });
+ stage.append(el);
+ screens.push({el,media,options});
+}
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target===full)return;
+ const offset={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];
+ if(offset&&screens[current-1].options.length){e.preventDefault();select(focused+offset);}
+});
+addEventListener('popstate',()=>{const n=requestedScene();if(n!==current)go(n,false);});
+addEventListener('hashchange',()=>{const n=requestedScene();if(n!==current)go(n,false);});
+function fullscreenText(){
+ const on=Boolean(document.fullscreenElement);
+ full.textContent=isKo?(on?'전체 화면 닫기':'전체 화면'):(on?'Exit fullscreen':'Fullscreen');
+}
+full.onclick=async()=>{
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+ }catch{
+  live.textContent=isKo?'브라우저 전체 화면을 이용해 주세요.':'Use the browser fullscreen command.';
+ }
+ select(focused);
+};
+document.addEventListener('fullscreenchange',fullscreenText);
+fullscreenText();
+go(requestedScene(),false);
+</script>
+</body>
+</html>
+

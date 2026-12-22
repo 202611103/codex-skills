@@ -1,0 +1,21 @@
+{
+  "name": "interactive-lesson-decks",
+  "version": "1.0.0",
+  "description": "Design branching visual lessons and deliver editable slides with an optional keyboard-controlled presenter.",
+  "keywords": [
+    "teaching",
+    "presentations",
+    "branching"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Interactive Lesson Decks",
+    "shortDescription": "Build visual lessons with branching choices",
+    "longDescription": "Design branching visual lessons and deliver editable slides with an optional keyboard-controlled presenter.",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Create a visual lesson with linked choices from this textbook unit."
+    ]
+  },
+  "repository": "https://github.com/202611103/codex-skills"
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interactive Lesson Decks"
+  short_description: "Create branching, visual lesson presentations"
+  default_prompt: "Use $interactive-lesson-decks to create a visual lesson deck and a keyboard-controlled presenter."

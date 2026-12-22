@@ -1,0 +1,20 @@
+{
+  "name": "interactive-lesson-tools",
+  "interface": {
+    "displayName": "Interactive Lesson Tools"
+  },
+  "plugins": [
+    {
+      "name": "interactive-lesson-decks",
+      "source": {
+        "source": "local",
+        "path": "./plugins/interactive-lesson-decks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

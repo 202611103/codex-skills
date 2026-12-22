@@ -1,0 +1,18 @@
+{
+  "title": "Reading a mechanical drawing",
+  "size": [13.3333, 7.5],
+  "start": 1,
+  "scenes": [
+    {"title": "Which view shows the hole?", "image": "scene-01.png", "choices": [
+      {"label": "Front view", "slide": 2, "box": [1, 5, 4.5, 0.7]},
+      {"label": "Top view", "slide": 3, "box": [1, 6, 4.5, 0.7]}
+    ]},
+    {"title": "The circular outline is visible", "image": "scene-02.png", "choices": [
+      {"label": "Return to the question", "slide": 1, "box": [1, 6, 4.5, 0.7]}
+    ]},
+    {"title": "Hint: inspect the hidden lines", "image": "scene-03.png", "choices": [
+      {"label": "Try again", "slide": 1, "box": [1, 6, 4.5, 0.7]}
+    ]}
+  ]
+}
+
